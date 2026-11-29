@@ -12,14 +12,14 @@ Aplikacja dla Windows do pobierania konfiguracji OpenATV i zarządzania nią na 
 Nie można zagwarantować działania stron zewnętrznych: formularze mogą się zmieniać, wymagać ręcznej weryfikacji lub być czasowo niedostępne. Trzeba wtedy naprawić aplikację.
 
 ## GUI
-
+Interfejs obsługuje przełączanie jasnego i ciemnego motywu.
 Okno pozwala podać adres dekodera i hasło SSH. Dostępne są trzy akcje:
 
 - **Uruchom aplikację** - pobiera konfigurację i zapisuje ją na dekoderze.
 - **Sprawdź aktualny token** - odczytuje bieżącą konfigurację dekodera.
 - **Aktualizuj aplikację** - sprawdza i pobiera nowszą wersję.
 
-Postęp i błędy są pokazywane w logu. Zadania wykonują się w tle, a przyciski pozostają zablokowane do zakończenia aktywnej operacji. Interfejs obsługuje przełączanie jasnego i ciemnego motywu.
+Postęp i błędy są pokazywane w logu. Zadania wykonują się w tle, a przyciski pozostają zablokowane do zakończenia aktywnej operacji.
 
 ## CLI
 

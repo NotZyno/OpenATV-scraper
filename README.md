@@ -9,7 +9,7 @@ Aplikacja dla Windows do pobierania konfiguracji OpenATV i zarządzania nią na 
 3. Przed zmianą zapisuje kopię zapasową, wgrywa konfigurację i ponownie odczytuje plik, aby potwierdzić zapis. Softcam jest restartowany dopiero po poprawnej weryfikacji.
 4. Po zakończeniu lub błędzie przeglądarka jest zamykana, a wynik operacji trafia do logu.
 
-Nie można zagwarantować działania stron zewnętrznych: formularze mogą się zmieniać, wymagać ręcznej weryfikacji lub być czasowo niedostępne.
+Nie można zagwarantować działania stron zewnętrznych: formularze mogą się zmieniać, wymagać ręcznej weryfikacji lub być czasowo niedostępne. Trzeba wtedy naprawić aplikację.
 
 ## GUI
 

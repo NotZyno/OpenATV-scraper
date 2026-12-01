@@ -583,7 +583,7 @@ class Application:
 
         try:
             with requests.get(
-                f"http://{config.IP}:{config.PORT}/update",
+                config.UPDATE_URL,
                 params={"version": config.VERSION},
                 stream=True,
                 timeout=15,

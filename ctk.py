@@ -84,7 +84,7 @@ class App(customtkinter.CTk):
             (4, "Sprawdź aktualny token", self.start_token_check),
         )
 
-        self.buttons: list[customtkinter.CTkButton] = []
+        self.buttons = []
         for row, text, command in button_settings:
             button = customtkinter.CTkButton(self, text=text, command=command)
             button.grid(row=row, column=0, padx=10, pady=(0, 10), sticky="nsew")
@@ -136,7 +136,10 @@ class App(customtkinter.CTk):
     def set_busy(self, busy: bool) -> None:
         self.busy = busy
 
-        state = "disabled" if busy else "normal"
+        if busy:
+            state = "disabled"
+        else:
+            state = "normal"
 
         for button in self.buttons:
             button.configure(state=state)

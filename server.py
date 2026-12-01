@@ -20,7 +20,7 @@ def create_app() -> Flask:
     app = Flask(__name__)
 
     @app.route("/", methods=["GET"])
-    def index() -> Response:
+    def index() -> Response | tuple[Response, int]:
         try:
             version = request.args.get("version")
 
@@ -36,7 +36,7 @@ def create_app() -> Flask:
         except ValueError:
             return jsonify({"update": "Nieprawidłowa wersja aplikacji"}), 400
         except FileNotFoundError:
-            return jsonify({"update": "Nie znaleziono pliku aktualizacji"}), 404
+            return (jsonify({"update": "Nie znaleziono pliku aktualizacji"}), 404)
 
     return app
 

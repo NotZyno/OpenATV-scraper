@@ -1,107 +1,59 @@
 # OpenATV Scraper
 
-Aplikacja okienkowa do pobierania konfiguracji OpenATV i aktualizacji przez SSH.
+Aplikacja dla Windows do pobierania konfiguracji OpenATV i zarządzania nią na dekoderze przez SSH. Dostępna jest jako graficzne GUI oraz CLI.
+
+## Jak działa aplikacja
+
+1. Akcja pobierania uruchamia Chrome i odczytuje konfigurację z usługi zewnętrznej. Jeśli strona wymaga weryfikacji, wykonuje ją użytkownik - aplikacja nie omija zabezpieczeń.
+2. Aplikacja sprawdza poprawność konfiguracji, łączy się z dekoderem przez SSH i ustala aktywny profil.
+3. Przed zmianą zapisuje kopię zapasową, wgrywa konfigurację i ponownie odczytuje plik, aby potwierdzić zapis. Softcam jest restartowany dopiero po poprawnej weryfikacji.
+4. Po zakończeniu lub błędzie przeglądarka jest zamykana, a wynik operacji trafia do logu.
+
+Nie można zagwarantować działania stron zewnętrznych: formularze mogą się zmieniać, wymagać ręcznej weryfikacji lub być czasowo niedostępne. Trzeba wtedy naprawić aplikację.
+
+## GUI
+Interfejs obsługuje przełączanie jasnego i ciemnego motywu.
+Okno pozwala podać adres dekodera i hasło SSH. Dostępne są trzy akcje:
+
+- **Uruchom aplikację** - pobiera konfigurację i zapisuje ją na dekoderze.
+- **Sprawdź aktualny token** - odczytuje bieżącą konfigurację dekodera.
+- **Aktualizuj aplikację** - sprawdza i pobiera nowszą wersję.
+
+Postęp i błędy są pokazywane w logu. Zadania wykonują się w tle, a przyciski pozostają zablokowane do zakończenia aktywnej operacji.
+
+## CLI
+
+Bez poleceń program uruchamia GUI. CLI wykonuje operacje bez tworzenia okna i korzysta z tej samej logiki aplikacji:
+
+- `run` - pobranie konfiguracji i zapis przez SSH (Chrome może być widoczny; w trybie headless nie da się wykonać ręcznej weryfikacji).
+- `check-token` - odczyt bieżącej konfiguracji.
+- `write-token` - sprawdzenie pliku konfiguracyjnego i zapis przez SSH.
+- `update` - pobranie aktualizacji; nie wymaga danych połączenia z dekoderem.
+
+Operacje na dekoderze wymagają adresu (`--ip`) i hasła SSH (`--password`). Pełna lista opcji:
+
+```powershell
+uv run main.py --help
+```
 
 ## Uruchomienie
 
-Wymagane: uv, Python 3.10 z Tkinter, Google Chrome oraz dostep do dekodera przez SSH.
+Wymagania: Windows, Python 3.10–3.12 z Tkinter, `uv`, Google Chrome oraz dostęp SSH do dekodera.
 
 ```powershell
 uv sync --locked
 uv run main.py
 ```
 
-`uv` tworzy `.venv`. Selenium Manager dobiera sterownik do zainstalowanego Chrome.
-Pierwsze pobranie sterownika wymaga internetu. `uv.lock` przechowuje wersje zaleznosci.
+`uv sync --locked` instaluje zależności zgodne z `uv.lock`. Pierwsze uruchomienie Selenium może pobrać sterownik Chrome i wymagać dostępu do internetu.
 
-## Tryb CLI
+## Aktualizacje
 
-Bez argumentow `uv run main.py` nadal otwiera GUI. Polecenia CLI nie tworza okna Tkinter.
-Uzywaja tych samych metod pobierania tokena, zapisu SSH i aktualizacji co GUI.
+GUI i CLI mogą pobrać aktualizację z serwera wskazanego w `config.py`. `server.py` udostępnia przygotowany plik `dist/main.exe`. Aktualizator pobiera plik tymczasowo, sprawdza go i dopiero wtedy zapisuje jako pobrany program; przerwany transfer nie nadpisuje poprzedniej kopii.
 
-```powershell
-uv run main.py --help
-uv run main.py run --ip 192.168.100.244 --password 1234
-uv run main.py check-token --ip 192.168.100.244 --password 1234
-uv run main.py write-token --ip 192.168.100.244 --password 1234 --file .\oscam.server
-uv run main.py update
-uv run main.py --version
-```
+## Testy
 
-Polecenia `run`, `check-token` i `write-token` wymagaja obu argumentow:
-`--ip` oraz `--password`. Brak ktoregokolwiek konczy polecenie kodem 2,
-przed utworzeniem aplikacji i polaczeniem z dekoderem. `update` nie wymaga danych SSH.
-Odczyt `check-token` wyswietla konfiguracje wraz z danymi logowania czytnikow.
-`write-token` sprawdza plik UTF-8 (takze z BOM) przed polaczeniem z dekoderem,
-zachowuje kopie `.bak`, sprawdza zapis i restartuje softcam.
-
-Polecenie `run` otwiera Chrome, aby umozliwic reczna weryfikacje strony.
-Opcjonalne `run --headless --ip ... --password ...` ukrywa rowniez Chrome, ale gdy strona wymaga
-recznej weryfikacji, polecenie zakonczy sie przekroczeniem limitu czasu.
-`check-token`, `write-token` i `update` nie uruchamiaja przegladarki.
-Kody zakonczenia: 0 = sukces, 1 = blad operacji, 2 = bledne argumenty, 130 = Ctrl+C.
-
-Jesli budujesz EXE do uzywania w terminalu, buduj bez opcji `--windowed`
-(np. `pyinstaller --onefile main.py`), aby bylo dostepne wyjscie terminala.
-
-## Jak przebiega akcja
-
-1. Aplikacja sprawdza port SSH i otwiera nowa sesje przegladarki.
-2. Przed uruchomieniem skryptow skrzynki aplikacja blokuje `window.open` oraz
-   nawigacje karty do innych domen. Wiadomosci w tej samej skrzynce nadal sie otwieraja.
-   Skrzynka pozostaje w osobnej karcie, aby nie utracic jej adresu.
-3. Formularz na `cccam.eu` korzysta obecnie z Cloudflare Turnstile. Jesli wymaga
-   interakcji, wykonaj weryfikacje w widocznym oknie Chrome. Aplikacja czeka do 120 s.
-4. Czeka do 120 s na wiersz wiadomosci zawierajacy `ccc` w nadawcy lub temacie,
-   niezaleznie od wielkosci liter. Sprawdza aktualizowana przez strone liste bez
-   przeladowywania calej karty; uwzglednia takze mail juz obecny po powrocie z formularza.
-   Wybiera widoczne linki z `data-mail-id` w domenie skrzynki. Klasa `nu-reward`
-   wystepuje takze przy prawdziwych mailach, wiec nie sluzy do odrzucania wiadomosci.
-5. Klika link pasujacej wiadomosci. W tresci maila szuka bloku `<pre>` z sekcjami
-   `[reader]` (`oscam.server`), pomijajac blok `CCcam.cfg` i tekst poza konfiguracja.
-   Obsluguje tez wiadomosci w iframe oraz starsza tresc bez `<pre>`.
-   Sprawdza wymagane pola konfiguracji. Jesli mail
-   nie ma tokena, wraca do skrzynki i szuka kolejnego pasujacego maila w tym samym limicie czasu.
-6. Wybiera plik wedlug profilu wskazanego przez `/etc/init.d/softcam`.
-   Na obecnym dekoderze jest to `/etc/tuxbox/config/oscam-cccam-trial/oscam.server`.
-   Starsze instalacje bez dowiazania softcam uzywaja domyslnej sciezki z kodu.
-7. Wysyla token do pliku tymczasowego, zachowuje uprawnienia, tworzy kopie `.bak`
-   poprzedniej konfiguracji i podmienia plik. Odczytuje go ponownie i porownuje
-   z tokenem; dopiero po poprawnej weryfikacji restartuje softcam.
-
-Po kliknieciu `Uruchom aplikacje` nie trzeba samodzielnie otwierac maila ani
-kopiowac konfiguracji. Reczna interakcja moze byc potrzebna tylko do Turnstile.
-
-Adres email i token sa zmiennymi lokalnymi pojedynczej akcji. Przegladarka jest
-zamykana po sukcesie i po bledzie. Przyciski odblokowuja sie po zakonczeniu zadania.
-
-Usunieto solver reCAPTCHA i zaleznosci audio, poniewaz aktualny formularz ich nie
-uzywa. FFmpeg nie jest juz potrzebny.
-
-## Ograniczenia zewnetrznych serwisow
-
-Nie da sie zagwarantowac kazdego pobrania: strony moga zmienic formularze,
-przekierowywac na reklamy, wymagac weryfikacji albo ograniczac liczbe skrzynek
-lub aktywnych okresow testowych. Aplikacja wykrywa bledy i ma limity czasu;
-nie wysyla ponownie formularza automatycznie po niejednoznacznym wyniku.
-
-W odczycie rzeczywistej strony 2026-11-08 potwierdzono formularz `trial-email`,
-`trial-submit`, Turnstile i komunikaty `trial-msg`. Po dodaniu ochrony skrzynki
-2 rzeczywiste sesje Chrome pobraly adres email i pozostaly na stronie poczty,
-bez reklamowych kart. Pelnego pobrania tokena i zapisu na dekoderze nie testowano.
-
-## Serwer aktualizacji
-
-```powershell
-uv run server.py
-```
-
-Serwer nasluchuje na porcie 5000 i udostepnia `dist/main.exe`. Jesli pliku nie ma,
-zwraca 404. Adres serwera i wersja aplikacji sa w `config.py`.
-Pobieranie odbywa sie do pliku tymczasowego w katalogu projektu. Przerwany transfer
-nie nadpisuje poprzedniego pliku EXE; plik musi miec naglowek `MZ`.
-
-## Sprawdzenie
+Uruchomienie testów:
 
 ```powershell
 uv run python -m unittest discover -s tests -v
@@ -110,40 +62,11 @@ uv run python tests/gui_smoke.py
 uv pip check
 ```
 
-- Testy jednostkowe: przeplyw akcji, formularz, walidacja konfiguracji,
-  powrot po bledzie, przerwane pobieranie i zapis SSH z atrapami.
-- Test Chrome uzywa lokalnego serwera HTTP: 4 nowe sesje, opozniony adres i mail,
-  przeslany HTML skrzynki z `nu-reward`, `data-mail-id` i ukrytym szablonem,
-  lista gotowa dopiero po 6,5 s bez przeladowan, klikniecie linku, wiadomosc bez tokena,
-  przeslany uklad maila z `CCcam.cfg` i `oscam.server` w osobnych `<pre>`, w HTML lub iframe,
-  wymuszony blad formularza oraz nastepna poprawna akcja.
-- Lokalny model dekodera zastepuje transport SSH/SFTP. Prawdziwa metoda zapisu
-  aplikacji wybiera aktywny profil, zapisuje pliki testowe, tworzy kopie `.bak`,
-  sprawdza odczyt i wykonuje 3 restartowania modelu. Nie zapisuje na dekoderze.
-- Testowana strona probuje otworzyc popup i przekierowac przez assign, replace
-  i meta refresh; zadna proba nie moze dotrzec do serwera reklamy.
-- Test GUI otwiera prawdziwe okno i sprawdza trzy przyciski, zadania w tle, odblokowanie po bledzie,
-  zamkniecie przyciskiem X i usuniecie timerow.
-- Testy nie wysylaja formularzy do zewnetrznych serwisow i nie modyfikuja dekodera.
-- W odczycie rzeczywistego dekodera `192.168.100.224` potwierdzono dzialajace SSH,
-  aktywny profil `oscam-cccam-trial` i istniejacy plik konfiguracji.
-  Produkcyjnej konfiguracji podczas testow nie zmieniano.
+Testy jednostkowe sprawdzają m.in. argumenty CLI, walidację konfiguracji, obsługę błędów oraz zapis SSH z użyciem atrap. Test przeglądarki korzysta z lokalnej strony testowej i sprawdza typowe wyniki pobierania. Test GUI weryfikuje przyciski, logi, odzyskanie po błędzie, wykonanie kolejnej akcji i zamknięcie okna. Testy nie wysyłają formularzy do usług zewnętrznych ani nie zmieniają konfiguracji rzeczywistego dekodera.
 
-## Jak czytac kod
+## Główne moduły
 
-1. `main.py` wywoluje tylko `start()`.
-2. `application.start()` wybiera GUI albo CLI.
-3. `cli.py`: `create_parser()` opisuje polecenia oraz wymagane dane SSH,
-   `run_command()` wykonuje wybrana akcje, a `main()` obsluguje wynik i sprzatanie.
-4. `ctk.py`: najpierw tworzenie widgetow, potem akcje przyciskow, kolejka logow i zamykanie.
-5. `Application`: metody sa pogrupowane wedlug zadania. Glowna akcje opisuje
-   `run_selenium()`, a kolejne grupy obsluguja przegladarke, poczte, token, SSH i aktualizacje.
-
-## Pliki
-
-- `main.py`: wywolanie funkcji `start()` z `application.py`.
-- `cli.py`: argumenty i polecenia terminalowe.
-- `application.py`: funkcja startowa wybierajaca GUI/CLI, obsluga Ctrl+C, przegladarka, poczta, SSH i pobieranie aktualizacji.
-- `ctk.py`: okno, zadania w tle i kolejka logow.
-- `config.py`: wspolna wersja i adres serwera aktualizacji.
-- `server.py`: serwer udostepniajacy plik EXE.
+- `main.py` i `application.py` - start programu oraz wybór GUI/CLI i logika operacji.
+- `ctk.py` - okno, przyciski, logi i zadania w tle.
+- `cli.py` - polecenia terminalowe.
+- `config.py` i `server.py` - wersja, adres aktualizacji i serwer plików.

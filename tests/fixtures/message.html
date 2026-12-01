@@ -1,0 +1,31 @@
+<div style="border: 1px solid rgb(226, 229, 234); border-radius: 6px; padding: 16px 18px; margin: 8px 0px 0px; background: rgb(251, 251, 252);">
+<div style="font-weight: bold; margin: 0px 0px 4px;">For your installer</div>
+<div style="font-size: 13px; color: rgb(91, 98, 112); margin: 0px 0px 10px;">Login fixture-user / test=a&amp;b%1, ready to paste by hand.</div>
+<div style="font-size: 13px; color: rgb(91, 98, 112);">CCcam.cfg:</div><pre style="font-family: Consolas, &quot;Courier New&quot;, monospace; font-size: 12px; line-height: 1.5; color: rgb(31, 35, 41); background: rgb(247, 248, 250); border: 1px solid rgb(226, 229, 234); border-radius: 4px; padding: 10px 12px; margin: 6px 0px 12px; white-space: pre; overflow-x: auto; max-width: 100%;">C: cam1.example.test 20046 fixture-user test=a&amp;b%1
+C: cam2.example.test 5046 fixture-user test=a&amp;b%1</pre>
+<div style="font-size: 13px; color: rgb(91, 98, 112);">oscam.server:</div><pre style="font-family: Consolas, &quot;Courier New&quot;, monospace; font-size: 12px; line-height: 1.5; color: rgb(31, 35, 41); background: rgb(247, 248, 250); border: 1px solid rgb(226, 229, 234); border-radius: 4px; padding: 10px 12px; margin: 6px 0px 12px; white-space: pre; overflow-x: auto; max-width: 100%;">[reader]
+label=cam1.example.test_fixture-user
+enable=1
+protocol=cccam
+device=cam1.example.test,20046
+user=fixture-user
+password=test=a&amp;b%1
+cccversion=2.3.0
+group=1
+ccckeepalive=1
+cccmaxhops=5
+disablecrccws_only_for=0500:030B00;1819:00006D;09C4:000000;098C:000000;098D:000000;092B:000000;1884:000000;091F:000000;1813:000068;0B01:000000;1830:000000;0500:060A00,060C00
+
+[reader]
+label=cam2.example.test_fixture-user
+enable=1
+protocol=cccam
+device=cam2.example.test,5046
+user=fixture-user
+password=test=a&amp;b%1
+cccversion=2.3.0
+group=1
+ccckeepalive=1
+cccmaxhops=5
+disablecrccws_only_for=0500:030B00;1819:00006D;09C4:000000;098C:000000;098D:000000;092B:000000;1884:000000;091F:000000;1813:000068;0B01:000000;1830:000000;0500:060A00,060C00</pre>
+</div>

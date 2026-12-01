@@ -1,0 +1,9 @@
+build/
+
+dist/
+
+__pycache__/
+.venv/
+.uv-cache/
+*.pyc
+.ruff_cache/

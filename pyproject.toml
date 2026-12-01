@@ -1,0 +1,18 @@
+[project]
+name = "openatv-scraper"
+version = "1.1.1"
+description = "Aplikacja do aktualizacji konfiguracji OpenATV przez SSH"
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+dependencies = [
+    "customtkinter>=5.2,<6",
+    "flask>=3,<4",
+    "paramiko>=3,<5",
+    "requests>=2.31,<3",
+    "selenium>=4.26,<5",
+    "setuptools>=65,<81",
+    "undetected-chromedriver>=3.5.5,<4",
+]
+
+[tool.uv]
+package = false

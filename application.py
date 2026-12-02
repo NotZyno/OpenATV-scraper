@@ -51,6 +51,7 @@ class Application:
     TEMP_MAIL_URL = "https://temp-mail.org/en/"
     TARGET_SITE_URL = "https://cccam.eu/"
     PROJECT_DIR = Path(__file__).resolve().parent
+    PORT = config.PORT
 
     WAIT_TIMEOUT = 20
     MAIL_TIMEOUT = 120

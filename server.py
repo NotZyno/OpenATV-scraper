@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import dotenv
 from flask import Flask, Response, jsonify, request, send_file
 
 # Nie zapomnieć o pyinstaller --onefile --windowed main.py
 # oraz o zmianie VERSION w config.py przy każdej aktualizacji
 from config import VERSION as LATEST_VERSION
+from config import PORT as SERVER_PORT
 
 
 def parse_version(version: str) -> tuple[int, ...]:
@@ -43,7 +45,7 @@ def create_app() -> Flask:
 
 def main() -> None:
     app = create_app()
-    app.run("0.0.0.0", 5000)
+    app.run("0.0.0.0", port=SERVER_PORT)
 
 
 if __name__ == "__main__":

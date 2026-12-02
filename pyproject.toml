@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.10,<3.13"
 dependencies = [
     "customtkinter>=5.2,<6",
+    "dotenv>=0.9.9",
     "flask>=3,<4",
     "paramiko>=3,<5",
     "requests>=2.31,<3",

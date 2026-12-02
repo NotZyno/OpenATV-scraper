@@ -21,6 +21,8 @@ import paramiko
 import requests
 import undetected_chromedriver as uc
 from selenium.common.exceptions import (
+    ElementClickInterceptedException,
+    ElementNotInteractableException,
     NoSuchFrameException,
     StaleElementReferenceException,
     TimeoutException,
@@ -243,13 +245,27 @@ class Application:
             message="Skrzynka nie udostępniła adresu email. Sprawdź stronę w przeglądarce.",
         )
 
+    def accept_cookies(self) -> None:
+        """Opcjonalny baner może zniknąć lub zmienić się tuż przed kliknięciem."""
+        def accept(driver: WebDriver) -> bool:
+            button = EC.element_to_be_clickable((By.ID, "wt-cli-accept-all-btn"))(driver)
+            if not button:
+                return False
+            try:
+                button.click()
+            except (ElementNotInteractableException, ElementClickInterceptedException):
+                return False
+            return True
+
+        try:
+            self.wait_until(accept, timeout=2)
+        except TimeoutException:
+            pass
+
     def send_request(self, email: str) -> None:
         """Obsluguje aktualny formularz z weryfikacja Cloudflare Turnstile."""
         self.driver.get(self.TARGET_SITE_URL)
-        try:
-            self.wait_for(By.ID, "wt-cli-accept-all-btn", timeout=2).click()
-        except TimeoutException:
-            pass
+        self.accept_cookies()
         field = self.wait_for(By.ID, "trial-email")
         field.clear()
         field.send_keys(email)

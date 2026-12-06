@@ -51,7 +51,10 @@ class Application:
     TEMP_MAIL_URL = "https://temp-mail.org/en/"
     TARGET_SITE_URL = "https://cccam.eu/"
     PROJECT_DIR = Path(__file__).resolve().parent
+
+    IP = config.IP
     PORT = config.PORT
+    PASSWORD = config.PASSWORD
 
     WAIT_TIMEOUT = 20
     MAIL_TIMEOUT = 120
@@ -68,7 +71,7 @@ class Application:
         if gui:
             from ctk import App
 
-            self.window = App(self.run_selenium, self.check_token, self.download_update)
+            self.window = App(self.run_selenium, self.check_token, self.download_update, password=self.PASSWORD, ip=self.IP)
             self.window.protocol("WM_DELETE_WINDOW", self.close)
 
     def run(self) -> None:
@@ -639,6 +642,7 @@ class Application:
 
 def start(argv: Sequence[str] | None = None) -> None:
     """Wybiera GUI lub CLI i obsługuje przerwanie przez użytkownika."""
+
     if argv is None:
         argv = sys.argv[1:]
 

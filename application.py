@@ -46,16 +46,6 @@ Result = TypeVar("Result")
 
 
 class Application:
-    OSCAM_CONF_PATH = "/etc/tuxbox/config/oscam.server"
-    RESTART_SOFTCAM_COMMAND = "/etc/init.d/softcam restart"
-    TEMP_MAIL_URL = "https://temp-mail.org/en/"
-    TARGET_SITE_URL = "https://cccam.eu/"
-    PROJECT_DIR = Path(__file__).resolve().parent
-
-    IP = config.IP
-    PORT = config.PORT
-    PASSWORD = config.PASSWORD
-
     WAIT_TIMEOUT = 20
     MAIL_TIMEOUT = 120
     VERIFICATION_TIMEOUT = 120
@@ -71,7 +61,13 @@ class Application:
         if gui:
             from ctk import App
 
-            self.window = App(self.run_selenium, self.check_token, self.download_update, password=self.PASSWORD, ip=self.IP)
+            self.window = App(
+                self.run_selenium,
+                self.check_token,
+                self.download_update,
+                password=config.PASSWORD,
+                ip=config.IP,
+            )
             self.window.protocol("WM_DELETE_WINDOW", self.close)
 
     def run(self) -> None:
@@ -198,7 +194,7 @@ class Application:
     # Poczta
 
     def mail_hosts(self) -> tuple[str, str]:
-        host = urlsplit(self.TEMP_MAIL_URL).hostname or ""
+        host = urlsplit(config.TEMP_MAIL_URL).hostname or ""
         return host, f"www.{host}"
 
     def protect_mailbox(self) -> None:
@@ -233,7 +229,7 @@ class Application:
             "Czekam na adres skrzynki. Jeśli strona prosi o weryfikację, wykonaj ją w przeglądarce."
         )
         self.protect_mailbox()
-        self.driver.get(self.TEMP_MAIL_URL)
+        self.driver.get(config.TEMP_MAIL_URL)
 
         def mail_ready(driver: WebDriver) -> str | Literal[False]:
             self.check_mail_page()
@@ -268,7 +264,7 @@ class Application:
 
     def send_request(self, email: str) -> None:
         """Obsluguje aktualny formularz z weryfikacja Cloudflare Turnstile."""
-        self.driver.get(self.TARGET_SITE_URL)
+        self.driver.get(config.TARGET_SITE_URL)
         self.accept_cookies()
         field = self.wait_for(By.ID, "trial-email")
         field.clear()
@@ -535,7 +531,7 @@ class Application:
             profile = profile.removeprefix("softcam.")
             path = f"/etc/tuxbox/config/{profile}/oscam.server"
         else:
-            path = self.OSCAM_CONF_PATH
+            path = config.OSCAM_CONF_PATH
         sftp.stat(path)
         return path
 
@@ -578,7 +574,9 @@ class Application:
                     with suppress(OSError):
                         sftp.remove(temporary_path)
 
-            restart_output = self.execute_ssh(client, self.RESTART_SOFTCAM_COMMAND)
+            restart_output = self.execute_ssh(
+                client, config.RESTART_SOFTCAM_COMMAND
+            )
             if restart_output:
                 self.log_message(restart_output)
 
@@ -598,7 +596,7 @@ class Application:
     # Aktualizacje
 
     def download_update(self) -> None:
-        update_path = self.PROJECT_DIR / f"main{config.VERSION}.exe"
+        update_path = config.PROJECT_DIR / f"main{config.VERSION}.exe"
         temporary_path: Path | None = None
 
         try:

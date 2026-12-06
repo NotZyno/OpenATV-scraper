@@ -250,15 +250,16 @@ class DeviceConfigurationTests(unittest.TestCase):
         self.app.setup_ssh(VALID_TOKEN, "192.0.2.1", "password")
         self.file.write.assert_called_once_with(VALID_TOKEN)
         temporary = self.sftp.open.call_args_list[0].args[0]
-        self.assertNotEqual(temporary, self.app.OSCAM_CONF_PATH)
+        self.assertNotEqual(temporary, application.config.OSCAM_CONF_PATH)
         self.sftp.chmod.assert_called_once_with(temporary, 0o640)
         self.assertIn("cp -p", self.client.exec_command.call_args_list[0].args[0])
         self.assertIn(".bak", self.client.exec_command.call_args_list[0].args[0])
         self.client.exec_command.assert_any_call(
-            self.app.RESTART_SOFTCAM_COMMAND, timeout=self.app.NETWORK_TIMEOUT
+            application.config.RESTART_SOFTCAM_COMMAND,
+            timeout=self.app.NETWORK_TIMEOUT,
         )
         self.app.window.log_message.assert_any_call(
-            f"Token zapisany i sprawdzony: {self.app.OSCAM_CONF_PATH}. Softcam uruchomiony ponownie.",
+            f"Token zapisany i sprawdzony: {application.config.OSCAM_CONF_PATH}. Softcam uruchomiony ponownie.",
             "green",
         )
 
@@ -280,10 +281,10 @@ class DeviceConfigurationTests(unittest.TestCase):
         self.file.read.return_value = b"saved configuration"
         self.app.check_token("192.0.2.1", "password")
         self.client.open_sftp.return_value.__enter__.return_value.open.assert_called_once_with(
-            self.app.OSCAM_CONF_PATH, "r"
+            application.config.OSCAM_CONF_PATH, "r"
         )
         self.app.window.log_message.assert_called_once_with(
-            f"Zawartość pliku {self.app.OSCAM_CONF_PATH}:\nsaved configuration", None
+            f"Zawartość pliku {application.config.OSCAM_CONF_PATH}:\nsaved configuration", None
         )
 
 
@@ -351,8 +352,13 @@ class DownloadTests(unittest.TestCase):
             self.app = application.Application()
         directory = TemporaryDirectory()
         self.addCleanup(directory.cleanup)
-        self.app.PROJECT_DIR = Path(directory.name)
-        self.path = self.app.PROJECT_DIR / f"main{application.config.VERSION}.exe"
+        self.project_dir = Path(directory.name)
+        project_dir_patch = patch.object(
+            application.config, "PROJECT_DIR", self.project_dir
+        )
+        project_dir_patch.start()
+        self.addCleanup(project_dir_patch.stop)
+        self.path = self.project_dir / f"main{application.config.VERSION}.exe"
         self.path.write_bytes(b"MZold")
         request = patch("application.requests.get")
         self.response = request.start().return_value.__enter__.return_value
@@ -363,7 +369,7 @@ class DownloadTests(unittest.TestCase):
         self.response.iter_content.return_value = [b"MZnew"]
         self.app.download_update()
         self.assertEqual(self.path.read_bytes(), b"MZnew")
-        self.assertEqual(list(self.app.PROJECT_DIR.glob("*.part")), [])
+        self.assertEqual(list(self.project_dir.glob("*.part")), [])
 
     def test_interrupted_download_preserves_previous_file(self):
         def interrupted():
@@ -374,7 +380,7 @@ class DownloadTests(unittest.TestCase):
         with self.assertRaises(requests.ConnectionError):
             self.app.download_update()
         self.assertEqual(self.path.read_bytes(), b"MZold")
-        self.assertEqual(list(self.app.PROJECT_DIR.glob("*.part")), [])
+        self.assertEqual(list(self.project_dir.glob("*.part")), [])
 
     def test_html_instead_of_executable_is_rejected(self):
         self.response.iter_content.return_value = [b"<html>server error</html>"]
@@ -425,7 +431,8 @@ class ActiveConfigurationTests(unittest.TestCase):
     def test_legacy_flat_configuration_is_supported(self):
         self.sftp.readlink.side_effect = OSError("not a symlink")
         self.assertEqual(
-            self.app.oscam_config_path(self.sftp), self.app.OSCAM_CONF_PATH
+            self.app.oscam_config_path(self.sftp),
+            application.config.OSCAM_CONF_PATH,
         )
 
     def test_missing_active_configuration_is_not_replaced_by_guess(self):
@@ -478,7 +485,8 @@ class VerifiedDeviceWriteTests(unittest.TestCase):
             self.app.setup_ssh(VALID_TOKEN, "192.0.2.1", "password")
         self.assertEqual(self.client.exec_command.call_count, 1)
         self.assertNotIn(
-            self.app.RESTART_SOFTCAM_COMMAND, self.client.exec_command.call_args.args[0]
+            application.config.RESTART_SOFTCAM_COMMAND,
+            self.client.exec_command.call_args.args[0],
         )
 
 

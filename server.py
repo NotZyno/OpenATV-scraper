@@ -1,15 +1,14 @@
 from __future__ import annotations
 
-from pathlib import Path
-
 from flask import Flask, Response, jsonify, request, send_file
 
 # Nie zapomnieć o pyinstaller --onefile --windowed main.py
 # oraz o zmianie VERSION w config.py przy każdej aktualizacji
 from config import VERSION as LATEST_VERSION
 from config import PORT as SERVER_PORT
+from config import PROJECT_DIR
 
-UPDATE_FILE = Path(__file__).resolve().parent / "dist" / "main.exe"
+UPDATE_FILE = PROJECT_DIR / "dist" / "main.exe"
 
 
 def parse_version(version: str) -> tuple[int, ...]:

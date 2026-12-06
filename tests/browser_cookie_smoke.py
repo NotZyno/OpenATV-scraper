@@ -22,9 +22,15 @@ def main() -> None:
     server = ThreadingHTTPServer(("127.0.0.1", 0), Pages)
     Thread(target=server.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{server.server_port}"
+    mail_url_patch = patch.object(
+        application.config, "TEMP_MAIL_URL", base + "/mail"
+    )
+    target_url_patch = patch.object(
+        application.config, "TARGET_SITE_URL", base + "/target"
+    )
+    mail_url_patch.start()
+    target_url_patch.start()
     app = application.Application(gui=False)
-    app.TEMP_MAIL_URL = base + "/mail"
-    app.TARGET_SITE_URL = base + "/target"
     app.VERIFICATION_TIMEOUT = 5
     original_click = WebElement.click
     expected_emails = []
@@ -67,6 +73,8 @@ def main() -> None:
             print(f"Cookie transition {scenario}: OK", flush=True)
     finally:
         app.close()
+        target_url_patch.stop()
+        mail_url_patch.stop()
         server.shutdown()
         server.server_close()
 

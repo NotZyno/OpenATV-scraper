@@ -72,7 +72,7 @@ class Decoder:
         self.path(path).unlink()
 
     def exec_command(self, command, timeout):
-        if command == application.Application.RESTART_SOFTCAM_COMMAND:
+        if command == application.config.RESTART_SOFTCAM_COMMAND:
             self.restarts += 1
         else:
             parts = shlex.split(command)
@@ -265,8 +265,14 @@ def main():
         base = f"http://127.0.0.1:{server.server_port}"
         with patch("ctk.App"):
             app = application.Application()
-        app.TEMP_MAIL_URL = base + "/mail"
-        app.TARGET_SITE_URL = base + "/target"
+        mail_url_patch = patch.object(
+            application.config, "TEMP_MAIL_URL", base + "/mail"
+        )
+        target_url_patch = patch.object(
+            application.config, "TARGET_SITE_URL", base + "/target"
+        )
+        mail_url_patch.start()
+        target_url_patch.start()
         app.WAIT_TIMEOUT = 1.5
         app.MAIL_TIMEOUT = 12
         app.VERIFICATION_TIMEOUT = 5
@@ -318,6 +324,8 @@ def main():
                 "Integration OK: supplied inbox HTML including nu-reward and hidden template, real clicks, second pre with 2 readers only, HTML/iframe extraction, exact verified decoder write, backup and 3 restarts on a local model"
             )
         finally:
+            target_url_patch.stop()
+            mail_url_patch.stop()
             app.close_browser()
             server.shutdown()
             server.server_close()

@@ -17,6 +17,8 @@ class App(customtkinter.CTk):
         task: Callable[[str, str], None],
         check_token: Callable[[str, str], None],
         download_update: Callable[[], None],
+        ip: str,
+        password: str,
     ) -> None:
         customtkinter.set_appearance_mode("System")
         customtkinter.set_default_color_theme("dark-blue")
@@ -25,6 +27,8 @@ class App(customtkinter.CTk):
         self.download_token_action = task
         self.check_token_action = check_token
         self.download_update_action = download_update
+        self.password = password
+        self.ip = ip
 
         self.event_queue: Queue[tuple[str | None, str | None]] = Queue()
         self.busy = False
@@ -64,16 +68,16 @@ class App(customtkinter.CTk):
 
         self.ip_entry = customtkinter.CTkEntry(
             self,
-            placeholder_text="IP",
-            textvariable=customtkinter.StringVar(value="192.168.100.224"),
+            placeholder_text="IP dekodera",
+            textvariable=customtkinter.StringVar(self, value=self.ip),
         )
         self.ip_entry.grid(row=3, column=1, padx=5, pady=10, sticky="n")
 
         self.password_entry = customtkinter.CTkEntry(
             self,
-            placeholder_text="Password",
+            placeholder_text="Hasło SSH",
+            textvariable=customtkinter.StringVar(self, value=self.password),
             show="*",
-            textvariable=customtkinter.StringVar(value="1111"),
         )
         self.password_entry.grid(row=4, column=1, padx=5, pady=(0, 10), sticky="n")
 
@@ -113,7 +117,11 @@ class App(customtkinter.CTk):
             password = self.password_entry.get()
 
             if not ip:
-                self.log_message("Podaj adres IP urządzenia.", "red")
+                self.log_message("Podaj adres IP dekodera.", "red")
+                return
+
+            if not password:
+                self.log_message("Podaj hasło SSH dekodera.", "red")
                 return
 
             args = (ip, password)

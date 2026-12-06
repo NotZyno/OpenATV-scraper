@@ -33,12 +33,14 @@ class UpdateServerTests(unittest.TestCase):
             response = self.client.get("/?version=1.0.0")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data, b"executable")
-        send.assert_called_once_with("./dist/main.exe", as_attachment=True)
+        expected_path = Path(server.__file__).resolve().parent / "dist" / "main.exe"
+        send.assert_called_once_with(expected_path, as_attachment=True)
 
     def test_no_version_downloads_update(self):
         with patch("server.send_file", return_value="executable") as send:
             self.assertEqual(self.client.get("/").status_code, 200)
-        send.assert_called_once_with("./dist/main.exe", as_attachment=True)
+        expected_path = Path(server.__file__).resolve().parent / "dist" / "main.exe"
+        send.assert_called_once_with(expected_path, as_attachment=True)
 
     def test_missing_update_returns_404(self):
         with patch("server.send_file", side_effect=FileNotFoundError):
@@ -53,6 +55,9 @@ class UpdateServerTests(unittest.TestCase):
         self.assertGreater(
             server.parse_version("1.10.0"), server.parse_version("1.9.9")
         )
+
+    def test_trailing_zero_version_components_are_equivalent(self):
+        self.assertEqual(server.parse_version("1.1.1"), server.parse_version("1.1.1.0"))
 
 
 class DeviceAvailabilityTests(unittest.TestCase):

@@ -37,6 +37,12 @@ def main():
         else:
             next_step()
 
+    def wait_for_log(text, next_step):
+        if text in window.log_textbox.get("1.0", "end"):
+            next_step()
+        else:
+            window.after(20, lambda: wait_for_log(text, next_step))
+
     def fail(ip, password):
         raise RuntimeError("controlled failure")
 
@@ -71,9 +77,29 @@ def main():
         window.buttons[1].invoke()
         window.after(20, lambda: wait_for_action(check_success))
 
-    def start():
+    def check_missing_ip():
+        assert not window.busy
+        window.ip_entry.insert(0, "192.0.2.1")
+        window.buttons[0].invoke()
+        window.after(
+            20,
+            lambda: wait_for_log("Podaj hasło SSH dekodera.", check_missing_password),
+        )
+
+    def check_missing_password():
+        assert not window.busy
+        window.password_entry.insert(0, "test-password")
         window.buttons[0].invoke()
         window.after(20, lambda: wait_for_action(check_error))
+
+    def start():
+        assert window.ip_entry.get() == ""
+        assert window.password_entry.get() == ""
+        window.buttons[0].invoke()
+        window.after(
+            20,
+            lambda: wait_for_log("Podaj adres IP dekodera.", check_missing_ip),
+        )
 
     window.after(50, start)
     try:

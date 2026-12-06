@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-import dotenv
+from pathlib import Path
+
 from flask import Flask, Response, jsonify, request, send_file
 
 # Nie zapomnieć o pyinstaller --onefile --windowed main.py
@@ -8,12 +9,17 @@ from flask import Flask, Response, jsonify, request, send_file
 from config import VERSION as LATEST_VERSION
 from config import PORT as SERVER_PORT
 
+UPDATE_FILE = Path(__file__).resolve().parent / "dist" / "main.exe"
+
 
 def parse_version(version: str) -> tuple[int, ...]:
     """Zamienia np. 1.10.0 na liczby (1, 10, 0), aby porównać wersje."""
     numbers = []
     for part in version.split("."):
         numbers.append(int(part))
+
+    while len(numbers) > 1 and numbers[-1] == 0:
+        numbers.pop()
 
     return tuple(numbers)
 
@@ -33,7 +39,7 @@ def create_app() -> Flask:
                 needs_update = current_version < latest_version
 
             if needs_update:
-                return send_file("./dist/main.exe", as_attachment=True)
+                return send_file(UPDATE_FILE, as_attachment=True)
             return jsonify({"update": "Brak aktualizacji"})
         except ValueError:
             return jsonify({"update": "Nieprawidłowa wersja aplikacji"}), 400
